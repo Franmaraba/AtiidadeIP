@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sessão - Atividade IP</title>
+  <link rel="stylesheet" href="index.css">
+ </head>
+<body>
+  <h1>Atividade IP</h1>
+
+  
+  <div id="loginDiv" class="card">
+    <h2>Login</h2>
+    <input type="text" id="username" placeholder="Usuário">
+    <input type="password" id="password" placeholder="Senha">
+    <button onclick="login()">Entrar</button>
+    <p id="loginMsg"></p>
+  </div>
+
+  
+  <div id="perfilDiv" class="card" style="display: none;">
+    <h2>Perfil</h2>
+    <p id="perfilMsg"></p>
+    <p>Sua sessão será expirada em: <span id="timer">60</span> segundos</p>
+    <button onclick="logout()">Logout</button>
+
+    <h3>Status HTTP</h3>
+    <button onclick="chamarRota('/sucesso')">200 - Sucesso</button>
+    <button onclick="chamarRota('/nao-autorizado')">401 - Não autorizado</button>
+    <button onclick="chamarRota('/proibido')">403 - Proibido</button>
+    <button onclick="chamarRota('/nao-encontrado')">404 - Não encontrado</button>
+    <button onclick="chamarRota('/metodo-nao-permitido')">405 - Método não permitido</button>
+
+    <div id="resultado"></div>
+  </div>
+
+  <script>
+    const baseURL = "http://localhost:3000";
+    let timerInterval;
+
+    async function login() {
+      const username = document.getElementById("username").value;
+      const password = document.getElementById("password").value;
+
+      const res = await fetch(`${baseURL}/login`, {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({username, password}),
+        credentials: "include"
+      });
+
+      const text = await res.text();
+      document.getElementById("loginMsg").innerText = text;
+
+      if (text.includes("Login bem sucedido")) {
+        document.getElementById("loginDiv").style.display = "none";
+        document.getElementById("perfilDiv").style.display = "block";
+        getPerfil();
+        iniciarTempo();
+      }
+    }
+
+
+    async function getPerfil() {
+      const res = await fetch(`${baseURL}/perfil`, {
+        method: "GET",
+        credentials: "include"
+      });
+      const text = await res.text();
+      document.getElementById("perfilMsg").innerText = text;
+    }
+
+    async function logout() {
+      const res = await fetch(`${baseURL}/logout`, {
+        method: "GET",
+        credentials: "include"
+      });
+      resetTela();
+      alert("Sessão encerrada!");
+    }
+
+    async function chamarRota(rota) {
+      const res = await fetch(`${baseURL}${rota}`, {
+        method: "GET",
+        credentials: "include"
+      });
+      const text = await res.text();
+      document.getElementById("resultado").innerText = text;
+      reiniciarTempo(); 
+    }
+
+    function iniciarTempo() {
+      tempoRestante = 60;
+      document.getElementById("timer").innerText = tempoRestante;
+
+      timerInterval = setInterval(() => {
+        tempoRestante--;
+        document.getElementById("timer").innerText = tempoRestante;
+
+        if (tempoRestante <= 0) {
+          clearInterval(timerInterval);
+          alert("Sessão expirada!");
+          resetTela();
+        }
+      }, 1000);
+    }
+
+    function reiniciarTempo() {
+      clearInterval(timerInterval);
+      iniciarTempo();
+    }
+
+    function resetTela() {
+      clearInterval(timerInterval);
+      document.getElementById("loginDiv").style.display = "block";
+      document.getElementById("perfilDiv").style.display = "none";
+      document.getElementById("loginMsg").innerText = "";
+      document.getElementById("username").value = "";
+      document.getElementById("password").value = "";
+      document.getElementById("resultado").innerText = "";
+    }
+  </script>
+</body>
+</html>
